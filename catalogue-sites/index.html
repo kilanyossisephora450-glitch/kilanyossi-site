@@ -694,7 +694,7 @@ function miniSiteHTML(s){
  +s.avis.map(function(a){return '<div class="avis"><p class="etoiles">★★★★★</p><p>'+esc(a[0])+'</p><p class="qui">'+esc(a[1])+'<span>'+esc(a[2])+'</span></p></div>'}).join("")
  +'</div></div></section>'
  +'<section class="ms-final"><div class="ms-wrap"><h3>'+esc(s.final)+'</h3><p>'+esc(s.finalSous)+'</p>'
- +'<div class="ms-final-actions"><a class="ms-btn" href="'+BOUTIQUE+'" target="_blank" rel="noopener">Commander ce type de site dès '+s.prix+' F</a>'
+ +'<div class="ms-final-actions"><a class="ms-btn" href="'+lienWhatsApp(s)+'" target="_blank" rel="noopener">Demander un devis — dès '+s.prix+' F</a>'
  +'<a class="ms-btn whatsapp" href="'+lienWhatsApp(s)+'" target="_blank" rel="noopener" aria-label="Commander sur WhatsApp : '+esc(s.type)+'">'+WA_ICON+'Commander sur WhatsApp</a></div></div></section>'
  +'<footer class="ms-footer"><div class="ms-wrap"><span><b>'+s.brand.replace(/<[^>]+>/g,"")+'</b><br>Exemple fictif créé par KILANYOSSI — Studio IA</span>'
  +'<span>Cotonou, Bénin<br>Ouvert 7 j/7</span><span>Ton vrai site aura ton nom,<br>tes photos et tes prix.</span></div></footer></div>';
