@@ -1016,7 +1016,7 @@
 
   function serviceActions(svc, extraWa) {
     var actions = [];
-    if (svc.chariow) { actions.push({ label: "Commander sur Chariow ↗", href: svc.chariow, kind: "chariow" }); }
+    if (svc.chariow) { actions.push({ label:"Voir la boutique ↗", href: svc.chariow, kind: "chariow" }); }
     actions.push({ label: "par WhatsApp", kind: "wa",
       href: wa("Bonjour Séphora, je souhaite commander : " + svc.name + " (" + svc.price + ")." + (extraWa ? " " + extraWa : "") + " Voici mon brief : ") });
     if (svc.catalogue) { actions.push({ label: "Voir le catalogue ↗", href: svc.catalogue, kind: "lien" }); }
@@ -1044,7 +1044,7 @@
       "• **Montage vidéo : dès 5 000 F** · **Pub IA 15–30 s : 15 000 F** · **Pub IA 40 s : 30 000 F**\n" +
       "• **Site / application : dès 200 000 F**, sur devis gratuit\n" +
       "• **Abonnements** shooting, affiches ou vidéos : semaine −10 %, mois −15 %, année 10 mois payés = 12.\n" + RULE,
-      [{ label: "Commander sur Chariow ↗", href: SHOP, kind: "chariow" },
+      [{ label:"Voir la boutique ↗", href: SHOP, kind: "chariow" },
        { label: "par WhatsApp", kind: "wa", href: wa("Bonjour Séphora, je souhaite commander un service. Voici mon brief : ") }]);
   }
 
@@ -1188,7 +1188,7 @@
     var name = abo.label + " " + NIVEAUX[flow.aboLevel] + " — " + DUREES[flow.aboDuration];
     flow = null;
     bot("Voici ton abonnement ♥\n**" + name + " : " + row[0] + "**\n" + abo.desc + "\n" + RULE, [
-      { label: "Commander sur Chariow ↗", href: SHOP + row[1], kind: "chariow" },
+      { label:"Voir la boutique ↗", href: SHOP + row[1], kind: "chariow" },
       { label: "par WhatsApp", kind: "wa", href: wa("Bonjour Séphora, je souhaite commander : " + name + " (" + row[0] + "). Voici mon brief : ") },
       { label: "Voir les abonnements", href: "#abonnements", kind: "lien" }
     ]);
@@ -1488,7 +1488,7 @@
       aiBusy = false;
       var bubble = addBubble("bot", cleanAiReply(data.reply));
       addActions(bubble, [
-        { label: "Commander sur Chariow ↗", href: SHOP, kind: "chariow" },
+        { label:"Voir la boutique ↗", href: SHOP, kind: "chariow" },
         { label: "par WhatsApp", kind: "wa",
           href: wa("Bonjour Séphora, j’ai une question : " + clean) }
       ]);
