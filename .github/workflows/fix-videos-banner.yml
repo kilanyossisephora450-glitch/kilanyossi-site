@@ -1,0 +1,70 @@
+name: Fix videos and banner card
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-videos-banner.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fixes
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          def edit(path, pairs, required=True):
+              p = pathlib.Path(path)
+              if not p.exists():
+                  print(path, 'missing, skipped')
+                  return
+              s = p.read_text(encoding='utf-8')
+              orig = s
+              for old, new in pairs:
+                  n = s.count(old)
+                  print(path, repr(old[:60]), 'count=', n)
+                  if required and n == 0:
+                      sys.exit(f'NOT FOUND in {path}: {old}')
+                  s = s.replace(old, new)
+              if s != orig:
+                  p.write_text(s, encoding='utf-8')
+          # 1) Catalogue videos: correct MP4 MIME type + type attr + playsinline
+          #    (poster and preload="metadata" already present, verified below)
+          edit('catalogue-videos/index.html', [
+              ('<video controls preload="metadata" poster=', '<video controls playsinline preload="metadata" poster='),
+              ('<source src="data:application/octet-stream;base64,', '<source type="video/mp4" src="data:video/mp4;base64,'),
+          ])
+          cv = pathlib.Path('catalogue-videos/index.html').read_text(encoding='utf-8')
+          assert cv.count('preload="metadata" poster="data:image/jpeg') == 2, cv.count('poster=')
+          assert 'octet-stream' not in cv
+          print('catalogue-videos posters+preload OK')
+          # 2) KILANPAY videos: correct MP4 MIME type, preload metadata instead of none
+          for f in ['kilanpay/index.html', 'kilanpay.html']:
+              edit(f, [
+                  ('src="data:application/octet-stream;base64,', 'src="data:video/mp4;base64,'),
+                  ('preload="none"', 'preload="metadata"'),
+              ], required=False)
+              p = pathlib.Path(f)
+              if p.exists():
+                  t = p.read_text(encoding='utf-8')
+                  print(f, 'poster count=', t.count('poster="data:image'), 'octet left=', t.count('octet-stream'))
+                  assert 'octet-stream' not in t
+          # 3) Banner card: same size as the other cards
+          edit('catalogue-affiches/index.html', [
+              ('class="carte large-carte" data-cat="image"', 'class="carte" data-cat="image"'),
+              ('class="affiche large"', 'class="affiche"'),
+          ])
+          print('ALL FIXES APPLIED')
+          PY
+      - name: Commit to main and remove this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/fix-videos-banner.yml
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git commit -m "Fix videos (MP4 MIME type, poster/preload) and banner card size"
+          git push origin main
