@@ -1,0 +1,55 @@
+name: replace-index
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html preserving beacon and counter
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          old = pathlib.Path('index.html').read_text(errors='ignore')
+          newp = pathlib.Path('site-kilanyossi-scrapbook.html')
+          new = newp.read_text(errors='ignore')
+          token = '7437ecbc9b6d48b794f63ce6a13476e7'
+          def extract(needle):
+              out = []
+              for m in re.finditer(r'<script\b[^>]*>.*?</script>', old, re.S | re.I):
+                  if needle.lower() in m.group(0).lower():
+                      out.append(m.group(0).strip())
+              if not out:
+                  for line in old.splitlines():
+                      if needle.lower() in line.lower():
+                          out.append(line.strip())
+              return out
+          snippets = []
+          if token not in new:
+              snippets += extract(token)
+          if 'countapi' not in new.lower():
+              snippets += [s for s in extract('countapi') if s not in snippets]
+          if token not in new and not any(token in s for s in snippets):
+              snippets.append("<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"" + token + "\"}'></script><!-- End Cloudflare Web Analytics -->")
+          if snippets:
+              ins = '\n' + '\n'.join(snippets) + '\n'
+              idx = new.lower().rfind('</body>')
+              new = (new[:idx] + ins + new[idx:]) if idx != -1 else (new + ins)
+          new, n = re.subn(r"https?://[^\s\"'<>]*muse\.ai[^\s\"'<>]*kilanpay-scrapbook[^\s\"'<>]*", 'kilanpay/', new)
+          print('replaced muse kilanpay urls:', n)
+          new, n2 = re.subn(r"[^\s\"'<>]*muse\.ai[^\s\"'<>]*kilanpay-scrapbook[^\s\"'<>]*", 'kilanpay/', new)
+          print('replaced remaining:', n2)
+          assert token in new, 'token missing'
+          assert 'countapi' in new.lower(), 'countapi missing'
+          assert not ('kilanpay-scrapbook' in new and 'muse.ai' in new), 'muse kilanpay remains'
+          pathlib.Path('index.html').write_text(new)
+          newp.unlink()
+          print('index bytes:', len(new.encode()))
+          PY
+          rm -f .github/workflows/replace-index.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Replace index.html (white-background logos), keep beacon/countapi, KILANPAY clean URL"
+          git push
