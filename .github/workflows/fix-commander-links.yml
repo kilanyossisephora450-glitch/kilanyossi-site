@@ -1,0 +1,46 @@
+name: Fix Commander links 3
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-commander-links.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch sites and chat Commander links, audit bare links
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          SHOP='https://llfwubyq.mychariow.shop/'
+          def lit(path, old, new):
+              p=pathlib.Path(path); s=p.read_text(encoding='utf-8'); n=s.count(old)
+              print('LIT',path,n,old[:90])
+              if n: p.write_text(s.replace(old,new),encoding='utf-8')
+          def sub(path, pat, repl):
+              p=pathlib.Path(path); s=p.read_text(encoding='utf-8')
+              s2,n=re.subn(pat,repl,s); print('SUB',path,n,pat[:90])
+              if n: p.write_text(s2,encoding='utf-8')
+          lit('catalogue-sites/index.html', "href=\"'+BOUTIQUE+'\" target=\"_blank\" rel=\"noopener\">Commander ce type de site d\u00e8s '+s.prix+' F</a>", "href=\"'+lienWhatsApp(s)+'\" target=\"_blank\" rel=\"noopener\">Demander un devis \u2014 d\u00e8s '+s.prix+' F</a>")
+          lit('catalogue-sites/index.html', '<a class="visite-commander" href="'+SHOP+'" target="_blank" rel="noopener">Commander</a>', '<a class="visite-commander" href="https://wa.me/22964173604?text=Bonjour%20KILANYOSSI%2C%20je%20veux%20un%20devis%20pour%20un%20site%20web." target="_blank" rel="noopener">Demander un devis</a>')
+          sub('catalogue-sites/index.html', r"Les boutons Commander[^<]*boutique Chariow[^<]*", 'Les boutons Demander un devis ouvrent WhatsApp avec le type de site et le prix de depart ; le prix exact est confirme par le devis gratuit, sans engagement.')
+          sub('index.html', r"label\s*:\s*(['\"])Commander sur Chariow", r'label:\1Voir la boutique')
+          sub('index.html', r"label\s*:\s*(['\"])Commander( [^'\"]*)?\1(\s*,\s*href\s*:\s*SHOP\s*[,}])", r'label:\1Voir la boutique\2\1\3')
+          for f in ['index.html','catalogue-affiches/index.html','catalogue-shooting/index.html','catalogue-sites/index.html','catalogue-videos/index.html','kilanpay/index.html','kilanpay.html']:
+              s=pathlib.Path(f).read_text(encoding='utf-8')
+              for m in re.finditer(re.escape(SHOP)+r'(?![A-Za-z0-9_])', s):
+                  print('BARE',f,repr(s[max(0,m.start()-70):m.start()+110]))
+              for m in re.finditer(r'href\s*:\s*SHOP\s*[,}]', s):
+                  print('BAREJS',f,repr(s[max(0,m.start()-90):m.start()+40]))
+          PY
+      - name: Commit and remove workflow
+        run: |
+          rm .github/workflows/fix-commander-links.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          git commit -m 'Sites Commander to WhatsApp devis, chat Commander to Voir la boutique'
+          git push
