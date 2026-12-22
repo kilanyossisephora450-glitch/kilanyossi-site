@@ -1,0 +1,61 @@
+name: audit-kilanpay
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit and fix KILANPAY links
+        run: |
+          python3 - <<'PY'
+          import re, collections
+          from pathlib import Path
+          anchor = re.compile(rb'<a\b[^>]*?href=(["\'])(.*?)\1[^>]*>(.*?)</a>', re.I|re.S)
+          for p in sorted(Path('.').glob('catalogue-*/index.html')):
+              data = p.read_bytes()
+              hrefs = collections.Counter()
+              for m in anchor.finditer(data):
+                  href = m.group(2).decode('utf-8','ignore')
+                  text = re.sub(rb'<[^>]+>', b' ', m.group(3))
+                  text = re.sub(rb'\s+', b' ', text).decode('utf-8','ignore').strip()
+                  if href.startswith('../'):
+                      hrefs[href] += 1
+                  if 'kilanpay' in text.lower() or 'kilanpay' in href.lower():
+                      print('KILANPAY-ANCHOR', p, repr(href), repr(text[:140]))
+              print('RELATIVE', p, dict(hrefs))
+              for m in re.finditer(rb'kilanpay', data, re.I):
+                  ctx = data[max(0,m.start()-160):m.start()+160]
+                  print('CTX', p, repr(ctx.decode('utf-8','ignore')))
+              def fix(m):
+                  href = m.group(2)
+                  text = re.sub(rb'<[^>]+>', b' ', m.group(3)).lower()
+                  if b'kilanpay' in href.lower() or (b'kilanpay' in text and href in (b'../', b'..', b'/')):
+                      tag = m.group(0)
+                      old = b'href=' + m.group(1) + href + m.group(1)
+                      # href may use different spacing/case; fall back to regex
+                      if old in tag:
+                          return tag.replace(old, b'href=' + m.group(1) + b'../kilanpay/' + m.group(1), 1)
+                      return re.sub(rb'(href\s*=\s*["\'])[^"\']*(["\'])', rb'\g<1>../kilanpay/\g<2>', tag, count=1, flags=re.I)
+                  return m.group(0)
+              new = anchor.sub(fix, data)
+              if new != data:
+                  print('FIXED', p)
+                  p.write_bytes(new)
+          main = Path('index.html').read_bytes()
+          for name in [b'catalogue-sites/', b'catalogue-affiches/', b'catalogue-videos/', b'catalogue-shooting/', b'muse.ai']:
+              print('MAIN', name, main.count(name))
+          for p in sorted(Path('.').rglob('*.html')):
+              if '.git' not in p.parts:
+                  print('CHECK', p, p.read_bytes().count(b'muse.ai'))
+          PY
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/audit-kilanpay.yml
+          git add -A
+          git status --short
+          git commit -m "Point KILANPAY links in catalogues to ../kilanpay/"
+          git push
