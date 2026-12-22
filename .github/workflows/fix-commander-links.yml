@@ -1,0 +1,40 @@
+name: Fix Commander links 4
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-commander-links.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Commander label for direct products, audit bare
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          SHOP='https://llfwubyq.mychariow.shop/'
+          def lit(path, old, new):
+              p=pathlib.Path(path); s=p.read_text(encoding='utf-8'); n=s.count(old)
+              print('LIT',path,n,old[:90])
+              if n: p.write_text(s.replace(old,new),encoding='utf-8')
+          lit('index.html', 'label:"Voir la boutique \u2197", href: svc.chariow', 'label:"Commander sur Chariow \u2197", href: svc.chariow')
+          lit('index.html', 'label:"Voir la boutique \u2197", href: SHOP + row[1]', 'label:"Commander \u2197", href: SHOP + row[1]')
+          lit('catalogue-sites/index.html', 'Les boutons \u00ab Commander ce type de site \u00bb t\u2019emm\u00e8nent sur la boutique Chariow pour finaliser ta commande en ligne. Le prix exact est confirm\u00e9 par le devis gratuit, sans engagement.', 'Les boutons \u00ab Demander un devis \u00bb ouvrent WhatsApp avec le type de site et le prix de d\u00e9part. Le prix exact est confirm\u00e9 par le devis gratuit, sans engagement.')
+          for f in ['index.html','catalogue-affiches/index.html','catalogue-shooting/index.html','catalogue-sites/index.html','catalogue-videos/index.html','kilanpay/index.html','kilanpay.html']:
+              s=pathlib.Path(f).read_text(encoding='utf-8')
+              for m in re.finditer(re.escape(SHOP)+r'(?![A-Za-z0-9_])', s):
+                  print('BARE',f,repr(s[max(0,m.start()-70):m.start()+110]))
+              for m in re.finditer(r'href\s*:\s*SHOP\s*[,}]', s):
+                  print('BAREJS',f,repr(s[max(0,m.start()-90):m.start()+40]))
+          PY
+      - name: Commit and remove workflow
+        run: |
+          rm .github/workflows/fix-commander-links.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          git commit -m 'Commander label only for direct Chariow products, Voir la boutique for bare shop link'
+          git push
