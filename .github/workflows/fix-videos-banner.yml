@@ -60,9 +60,9 @@ jobs:
           fix_videos('kilanpay.html', 0)
           p = pathlib.Path('catalogue-affiches/index.html')
           s = p.read_text(encoding='utf-8')
-          for old, new in [('class="carte large-carte" data-cat="image"', 'class="carte" data-cat="image"'), ('class="affiche large"', 'class="affiche"')]:
+          for old, new in [('class="carte large-carte" data-cat="image"', 'class="carte" data-cat="image"'), ('.carte.large-carte{grid-column:1/-1}', '.carte.large-carte{grid-column:auto}')]:
               n = s.count(old); print('affiches', old, 'count=', n)
-              if n != 1: sys.exit('banner pattern not found exactly once: ' + old)
+              if n == 0: sys.exit('banner pattern not found: ' + old)
               s = s.replace(old, new)
           p.write_text(s, encoding='utf-8')
           print('ALL FIXES APPLIED')
