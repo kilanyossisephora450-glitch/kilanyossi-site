@@ -1,0 +1,32 @@
+name: Fix banner card aspect
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fix-banner-aspect.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Same aspect as other cards
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('catalogue-affiches/index.html')
+          s = p.read_text(encoding='utf-8')
+          old = '.affiche.large{aspect-ratio:16/10}'
+          print('count=', s.count(old))
+          if s.count(old) != 1: sys.exit('pattern not found once')
+          p.write_text(s.replace(old, '.affiche.large{aspect-ratio:4/5}'), encoding='utf-8')
+          print('done')
+          PY
+      - name: Commit and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/fix-banner-aspect.yml
+          git add -A
+          git commit -m "Banner card: same 4/5 aspect as the other cards"
+          git push origin main
